@@ -269,6 +269,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             .onChange(of: showHomeImageWidget) { _ in homePageIndex = 0 }
             .onChange(of: homeImageWidgetColumns) { _ in homePageIndex = 0 }
             .onChange(of: homeWidgetImageRevision) { _ in homePageIndex = 0 }
+            .onChange(of: homePageCount) { pageCount in
+                homePageIndex = min(max(homePageIndex, 0), max(0, pageCount - 1))
+            }
             
             .navigationTitle("lc.appList.myApps".loc)
             .toolbar {
@@ -544,12 +547,13 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     }
 
     private var homePageHeight: CGFloat {
-        let page = min(max(homePageIndex, 0), homePages.count - 1)
-        let layout = homeScreenGridLayout(
-            for: homePages[page],
-            widgets: page == 0 ? activeHomeWidgets : []
-        )
-        return CGFloat(layout.rowCount) * homeAppTileHeight + CGFloat(max(0, layout.rowCount - 1)) * 2 + 12
+        let rowCount = homePages.enumerated().map { pageIndex, apps in
+            homeScreenGridLayout(
+                for: apps,
+                widgets: pageIndex == 0 ? activeHomeWidgets : []
+            ).rowCount
+        }.max() ?? 1
+        return CGFloat(rowCount) * homeAppTileHeight + CGFloat(max(0, rowCount - 1)) * 2 + 12
     }
 
     @ViewBuilder
@@ -1783,56 +1787,49 @@ private struct HomeScreenGridLayout {
 private struct HomeScreenClockWidget: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(spacing: 4) {
-                Text(context.date.formatted(.dateTime.weekday(.wide)))
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+            GeometryReader { geometry in
+                let diameter = min(geometry.size.width, geometry.size.height) - 8
+                let calendar = Calendar.current
+                let components = calendar.dateComponents([.hour, .minute, .second], from: context.date)
+                let minute = Double(components.minute ?? 0)
+                let second = Double(components.second ?? 0)
+                let hour = Double((components.hour ?? 0) % 12) + minute / 60
 
-                GeometryReader { geometry in
-                    let diameter = min(geometry.size.width, geometry.size.height) - 8
-                    let calendar = Calendar.current
-                    let components = calendar.dateComponents([.hour, .minute, .second], from: context.date)
-                    let minute = Double(components.minute ?? 0)
-                    let second = Double(components.second ?? 0)
-                    let hour = Double((components.hour ?? 0) % 12) + minute / 60
+                ZStack {
+                    Circle()
+                        .fill(.white.opacity(0.1))
+                        .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
 
-                    ZStack {
-                        Circle()
-                            .fill(.white.opacity(0.1))
-                            .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
-
-                        ForEach(0..<12, id: \.self) { tick in
-                            Capsule()
-                                .fill(.white.opacity(tick.isMultiple(of: 3) ? 0.95 : 0.55))
-                                .frame(width: tick.isMultiple(of: 3) ? 2.5 : 1.5, height: tick.isMultiple(of: 3) ? 9 : 5)
-                                .offset(y: -diameter * 0.43)
-                                .rotationEffect(.degrees(Double(tick) * 30))
-                        }
-
-                        Rectangle()
-                            .fill(.white)
-                            .frame(width: 4, height: diameter * 0.25)
-                            .offset(y: -diameter * 0.105)
-                            .rotationEffect(.degrees(hour * 30))
-
-                        Rectangle()
-                            .fill(.white)
-                            .frame(width: 2.5, height: diameter * 0.34)
-                            .offset(y: -diameter * 0.15)
-                            .rotationEffect(.degrees(minute * 6))
-
-                        Rectangle()
-                            .fill(.red.opacity(0.9))
-                            .frame(width: 1, height: diameter * 0.39)
-                            .offset(y: -diameter * 0.17)
-                            .rotationEffect(.degrees(second * 6))
-
-                        Circle().fill(.white).frame(width: 7, height: 7)
+                    ForEach(0..<12, id: \.self) { tick in
+                        Capsule()
+                            .fill(.white.opacity(tick.isMultiple(of: 3) ? 0.95 : 0.55))
+                            .frame(width: tick.isMultiple(of: 3) ? 2.5 : 1.5, height: tick.isMultiple(of: 3) ? 9 : 5)
+                            .offset(y: -diameter * 0.43)
+                            .rotationEffect(.degrees(Double(tick) * 30))
                     }
-                    .frame(width: diameter, height: diameter)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    Rectangle()
+                        .fill(.white)
+                        .frame(width: 4, height: diameter * 0.25)
+                        .offset(y: -diameter * 0.105)
+                        .rotationEffect(.degrees(hour * 30))
+
+                    Rectangle()
+                        .fill(.white)
+                        .frame(width: 2.5, height: diameter * 0.34)
+                        .offset(y: -diameter * 0.15)
+                        .rotationEffect(.degrees(minute * 6))
+
+                    Rectangle()
+                        .fill(.red.opacity(0.9))
+                        .frame(width: 1, height: diameter * 0.39)
+                        .offset(y: -diameter * 0.17)
+                        .rotationEffect(.degrees(second * 6))
+
+                    Circle().fill(.white).frame(width: 7, height: 7)
                 }
+                .frame(width: diameter, height: diameter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(10)
             .frame(maxWidth: .infinity)

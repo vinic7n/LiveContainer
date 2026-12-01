@@ -192,17 +192,19 @@ struct LCTabView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
-        .frame(width: 340, height: 88)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .frame(maxWidth: 430, minHeight: 90, maxHeight: 90)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 1))
+        .shadow(color: .black.opacity(0.16), radius: 18, x: 0, y: 8)
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
         .padding(.top, 5)
         .padding(.bottom, 4)
     }
 
     private func dockAppIcon<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
-        .frame(width: 60, height: 60)
+            .frame(width: 60, height: 60)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
